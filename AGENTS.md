@@ -16,7 +16,7 @@
                   ~/.vibe-learning/<项目>/：topic.json、data/qa/<id>.json、files/
 ```
 
-- **装**：`install.sh` 把这个文件夹复制到 `~/.codex/skills/vibe-learning/`（它本身就是一个 Codex skill，`SKILL.md` 在根目录），没有合适的 Node 就下载一份放进 `~/.vibe-learning/_node/`，再运行 `setup.mjs`：做 Mac 图标、桌面放快捷方式、打开首页。从新版的文件夹再运行一次 `install.sh` 就是更新。
+- **装**：Mac/Linux 的 `install.sh` 和 Windows 的 `install.ps1` 把这个文件夹复制到 `~/.codex/skills/vibe-learning/`（它本身就是一个 Codex skill，`SKILL.md` 在根目录），Mac/Linux 没有合适的 Node 就下载一份放进 `~/.vibe-learning/_node/`；Windows 需要预先安装 Node，再运行 `setup.mjs`：创建快捷方式、打开首页。从新版文件夹再运行对应安装脚本就是更新。
 - **打开**：点「Vibe Learning」图标，或者 `node serve.mjs`，两者一样：服务没开就在后台开起来，再在浏览器里打开首页 `http://127.0.0.1:4178/`。服务一直开到关机。在 Codex 里输入 `$vibe-learning` 也行（照 `SKILL.md` 打开图标）。
 - **开新项目**。首页提交问题，或从聊天通过标准输入传给 `node serve.mjs --ask`。两个入口都用 `POST /api/new` 创建项目，然后打开 `/<项目>/#ask=<编码后的问题>`。页面取出问题，清掉地址里的 `ask`，开始回答。后台的 `prepareTopic` 另行生成标题、底稿和引导问题，写回 `topic.json` 后页面会更新。
 - **提问**：`template.html` 里的 `buildPrompt()` 把材料拼成一条消息：学习者是谁、项目、资料在哪、底稿、`answer-spec.md` 全文、这一页是怎么一路长出来的、这一页最近 5 个问答、是不是在备注卡片里问的、问题本身。发到 `api/ask`，服务用 `runAgent()` 起 `codex app-server`（学习者 Codex 的默认模型，思考力度 high）。回答是一行一个 JSON（文字块、图块），服务边收边转给页面，页面边收边画，写完存成 `data/qa/<id>.json`。
@@ -43,7 +43,7 @@
 | 文件 | 用途 |
 |---|---|
 | `SKILL.md` | Codex 的 skill：打开、我想学 X、更新、能读整台电脑、换模型、出问题、卸载 |
-| `install.sh` | 安装和更新（Mac）：把它所在的文件夹复制到 `~/.codex/skills/vibe-learning/`（或者 git pull、从 GitHub 下载）、找或下载 Node、运行 `setup.mjs` |
+| `install.sh`、`install.ps1` | 安装和更新（Mac/Linux、Windows）：把它所在的文件夹复制到 `~/.codex/skills/vibe-learning/`（Mac/Linux 也可 git pull 或从 GitHub 下载）、检查 Node、运行 `setup.mjs` |
 | `setup.mjs` | 装好以后做的事：检查 Codex、做图标、桌面快捷方式、打开首页，最后打印给用户的几句用法 |
 | `serve.mjs` | 本机服务和命令行入口。`node serve.mjs` 打开首页，`--ask` 读取标准输入并开新题，`<项目>` 打开已有项目，`stop` 关闭服务，`run` 在前台运行。也负责存取问答和调用 Codex。 |
 | `render.mjs` | 现场把 `topic.json` 和回答格式填进 `template.html`；首页的项目列表；检查一个项目的数据格式 |
@@ -68,7 +68,7 @@
 - 对页面有意见，改 `template.html`；要改回答格式，改 `answer-spec.md`；改了数据结构，同时改 `schema.md`。改完对每个项目跑 `check.mjs`，有新交互就在 `check.mjs` 里加一项检查，并确认改之前的版本过不了这项检查。
 - 想要的是少。加功能前先问学习者；页面上不放操作说明类的文字。`docs/design.md` 里记着试过、去掉了的东西。
 - 回答格式和发给 AI 的材料里，不写要不要读文件、要不要上网查，让它自己安排。
-- 改了 `serve.mjs` 或 `render.mjs`，服务又正开着（`curl --noproxy '*' 127.0.0.1:4178/__vl` 有回应、`code` 和现在的文件对不上），改完重启一次：打开「Vibe Learning」应用（`open -a "Vibe Learning"`），它发现代码变了会自己重启。页面会自己刷新，服务不会。
+- 改了 `serve.mjs` 或 `render.mjs`，服务又正开着（`curl --noproxy '*' 127.0.0.1:4178/__vl` 有回应、`code` 和现在的文件对不上），改完重启一次：运行 `node serve.mjs` 或打开「Vibe Learning」快捷方式，它发现代码变了会自己重启。页面会自己刷新，服务不会。
 - 只在本地提交 git，推送前问学习者。提交说明、代码注释、文档会公开，不写学习者个人的事和他的原话。
 - 定下来的设计决定，写进 `docs/design.md`，写清原因。
 

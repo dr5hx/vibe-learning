@@ -1,10 +1,10 @@
 #!/bin/bash
-# Vibe Learning（Codex 版）：安装，或者更新（只支持 Mac）。
+# Vibe Learning（Codex 版）：安装，或者更新（Mac 和 Linux）。
 #
 #   bash <Vibe Learning 文件夹>/install.sh
 #
 # 做的事：
-#   1. 确认这台 Mac 上装了 Codex 命令行（codex）
+#   1. 确认这台电脑上装了 Codex 命令行（codex）
 #   2. 把程序放到 ~/.codex/skills/vibe-learning/（它同时是一个 Codex skill，打 $vibe-learning 就能用）
 #   3. 找一个 18 版以上的 Node；没有就下载官方的一份，只放在 ~/.vibe-learning/_node/，不动系统
 #   4. 运行 setup.mjs：在「应用程序」里做 Vibe Learning 图标、桌面放一个快捷方式、打开首页
@@ -34,7 +34,7 @@ main() {
   step() { printf '\n▶ %s\n' "$*"; }
   fail() { printf '\n✗ 没装好：%s\n' "$*" >&2; exit 1; }
 
-  [ "$(uname -s)" = "Darwin" ] || fail "Vibe Learning 目前只支持 Mac。"
+  case "$(uname -s)" in Darwin) PLATFORM=darwin ;; Linux) PLATFORM=linux ;; *) fail "请在 Mac 或 Linux 上运行此脚本；Windows 请用 install.ps1。" ;; esac
 
   # 这个脚本所在的文件夹（用 curl … | bash 运行时没有）
   HERE=""
@@ -61,13 +61,13 @@ main() {
     fail "$DIR 已经有别的东西了（不是 Vibe Learning）。挪走它再运行一次。"
   fi
   same_dir() { [ -e "$2" ] && [ "$(cd "$1" && pwd -P)" = "$(cd "$2" && pwd -P)" ]; }
-  can_git() { /usr/bin/xcode-select -p >/dev/null 2>&1 && command -v git >/dev/null 2>&1; }
+  can_git() { command -v git >/dev/null 2>&1 && { [ "$PLATFORM" != darwin ] || /usr/bin/xcode-select -p >/dev/null 2>&1; }; }
   SRC="${VIBE_LEARNING_SOURCE:-}"
   if [ -z "$SRC" ] && [ -n "$HERE" ] && ! same_dir "$HERE" "$DIR"; then SRC="$HERE"; fi
   if [ -n "$SRC" ]; then
     [ -f "$SRC/serve.mjs" ] || fail "$SRC 里没有 Vibe Learning。"
     mkdir -p "$DIR"
-    rsync -a --delete --exclude .git --exclude local "$SRC/" "$DIR/"
+    (cd "$SRC" && tar --exclude=./.git --exclude=./local -cf - .) | (cd "$DIR" && tar -xf -)
     echo "  从 $SRC 复制好了"
   elif [ -d "$DIR/.git" ] && can_git; then
     git -C "$DIR" pull --ff-only --quiet || fail "$DIR 里的文件改过，没法自动更新。用 git 自己合并一下，或者删掉这个文件夹再装。"
@@ -84,7 +84,7 @@ main() {
     GOT="$(find "$TMP" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
     [ -f "$GOT/serve.mjs" ] || fail "下载下来的东西不对。"
     mkdir -p "$DIR"
-    rsync -a --delete --exclude .git --exclude local "$GOT/" "$DIR/"
+    (cd "$GOT" && tar --exclude=./.git --exclude=./local -cf - .) | (cd "$DIR" && tar -xf -)
     echo "  下载好了"
   elif [ -f "$DIR/serve.mjs" ]; then
     echo "  没有找到新版（从新版的文件夹运行它的 install.sh 才会更新），只重新做图标、重启服务"
@@ -103,18 +103,18 @@ main() {
     done
   fi
   if [ -z "$NODE" ]; then
-    case "$(uname -m)" in arm64) ARCH=arm64 ;; x86_64) ARCH=x64 ;; *) fail "不认识这台 Mac 的芯片：$(uname -m)" ;; esac
+    case "$(uname -m)" in arm64|aarch64) ARCH=arm64 ;; x86_64|amd64) ARCH=x64 ;; *) fail "不认识这台电脑的芯片：$(uname -m)" ;; esac
     TMPN="$(mktemp -d)"
     got=""
     # 官方源连不上时，换国内的镜像（内容一样，下面会对校验码）
     for base in "https://nodejs.org/dist/latest-v$NODE_MAJOR.x" "https://npmmirror.com/mirrors/node/latest-v$NODE_MAJOR.x"; do
       echo "  没有合适的 Node，从 $(echo "$base" | cut -d/ -f3) 下载一份（只给 Vibe Learning 用）"
       sums="$(curl -fsSL --retry 3 --retry-delay 2 --retry-all-errors --max-time 60 "$base/SHASUMS256.txt")" || continue
-      file="$(printf '%s\n' "$sums" | awk -v a="darwin-$ARCH.tar.gz" '$2 ~ a"$" {print $2; exit}')"
+      file="$(printf '%s\n' "$sums" | awk -v a="$PLATFORM-$ARCH.tar.gz" '$2 ~ a"$" {print $2; exit}')"
       want="$(printf '%s\n' "$sums" | awk -v f="$file" '$2 == f {print $1; exit}')"
       [ -n "$file" ] && [ -n "$want" ] || continue
       curl -fsSL --retry 3 --retry-delay 2 --retry-all-errors --max-time 900 -o "$TMPN/$file" "$base/$file" || continue
-      [ "$(shasum -a 256 "$TMPN/$file" | awk '{print $1}')" = "$want" ] || { echo "  校验码对不上，换一个源"; continue; }
+      [ "$(if command -v sha256sum >/dev/null 2>&1; then sha256sum "$TMPN/$file"; else shasum -a 256 "$TMPN/$file"; fi | awk '{print $1}')" = "$want" ] || { echo "  校验码对不上，换一个源"; continue; }
       got="$TMPN/$file"; break
     done
     [ -n "$got" ] || fail "Node 下载失败，看看网络。也可以自己从 https://nodejs.org 装好 Node，再运行一次。"

@@ -1,6 +1,6 @@
 ---
 name: vibe-learning
-description: 在 Mac 上打开 Vibe Learning，用本地学习页边讲边画，或协助用户配置、更新、排查和卸载。用户点名 $vibe-learning、要求用 Vibe Learning 学某个主题，或已在讨论该学习页并想开新题时使用。
+description: 在 Mac、Windows、Linux 上打开 Vibe Learning，用本地学习页边讲边画，或协助用户配置、更新、排查和卸载。用户点名 $vibe-learning、要求用 Vibe Learning 学某个主题，或已在讨论该学习页并想开新题时使用。
 ---
 
 # Vibe Learning
@@ -14,16 +14,16 @@ description: 在 Mac 上打开 Vibe Learning，用本地学习页边讲边画，
 ## 打开
 
 ```
-open -a "Vibe Learning"
+node "$VL/serve.mjs"
 ```
 
-它会在后台开好本机服务（`http://127.0.0.1:4178`），再在浏览器里打开首页。找不到这个应用，运行 `node "$VL/setup.mjs"` 重新做图标、打开首页。
+它会在后台开好本机服务（`http://127.0.0.1:4178`），再在浏览器里打开首页。也可以点桌面快捷方式；快捷方式失效时运行 `node "$VL/setup.mjs"` 重建。
 
 打开以后，用一两句话告诉他首页在浏览器里开好了。他是第一次用、或者问怎么用，照下面「怎么用」讲给他。
 
 ## 我想学 X
 
-运行 `node "$VL/serve.mjs" --ask`，通过标准输入传入用户的问题。命令会启动本机服务、创建一个学习项目并直接打开学习页。用 shell 时，使用带单引号的 here-document，选一个不会在问题里单独占一行的结束标记。例如：
+运行 `node "$VL/serve.mjs" --ask`，通过标准输入传入用户的问题。命令会启动本机服务、创建一个学习项目并直接打开学习页。在 Windows PowerShell 中用单引号 here-string 管道传入；在 bash 中使用带单引号的 here-document，选一个不会在问题里单独占一行的结束标记。例如：
 
 ```
 node "$VL/serve.mjs" --ask <<'VIBE_QUESTION_END'
@@ -42,13 +42,15 @@ VIBE_QUESTION_END
 
 ## 更新
 
-拿到新版的文件夹后，运行新版文件夹里的 `install.sh`：
+拿到新版的文件夹后，Mac 或 Linux 运行新版文件夹里的 `install.sh`；Windows 用 PowerShell 运行新版文件夹里的 `install.ps1`：
 
 ```
 bash <新版文件夹>/install.sh
 ```
 
-会把程序复制到 `~/.codex/skills/vibe-learning/`、重新做图标、重启服务，学习记录不动。如果 `$VL` 是用 git 装的（里面有 `.git`），直接 `bash "$VL/install.sh"` 就行，它会先拉最新的；不是的话，这样运行只会重新做图标、重启服务。跑完把最后那段「装好了」的话照着告诉他。
+Windows 命令：`powershell -ExecutionPolicy Bypass -File "<新版文件夹>\install.ps1"`。
+
+会把程序复制到 `~/.codex/skills/vibe-learning/`、重新做图标、重启服务，学习记录不动。在 Mac/Linux 上，如果 `$VL` 是用 git 装的（里面有 `.git`），直接 `bash "$VL/install.sh"` 就行，它会先拉最新的；不是的话，这样运行只会重新做图标、重启服务。跑完把最后那段「装好了」的话照着告诉他。
 
 ## 让它能读电脑上的文件
 
@@ -72,7 +74,7 @@ bash <新版文件夹>/install.sh
 
 ## 卸载
 
-先 `node "$VL/serve.mjs" stop`，再删掉「应用程序」里的 `Vibe Learning.app`、桌面上的「Vibe Learning」快捷方式和 `$VL` 这个文件夹。学习记录在 `~/.vibe-learning/`，要不要删问他。
+先 `node "$VL/serve.mjs" stop`，再删掉桌面快捷方式、Mac 的 `Vibe Learning.app` 或 Linux 的 `~/.local/share/applications/vibe-learning.desktop`，以及 `$VL` 文件夹。学习记录在 `~/.vibe-learning/`，要不要删问他。
 
 ## 改它
 

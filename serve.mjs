@@ -115,7 +115,8 @@ async function open(slug, question) {
       return;
     }
   }
-  execFile(process.platform === 'darwin' ? 'open' : 'xdg-open', [url.href], (err) => {
+  const browser = process.platform === 'win32' ? ['rundll32.exe', ['url.dll,FileProtocolHandler', url.href]] : [process.platform === 'darwin' ? 'open' : 'xdg-open', [url.href]];
+  execFile(browser[0], browser[1], (err) => {
     if (err) {
       console.error(`浏览器没能自动打开。请打开这个地址：${url.href}`);
       process.exitCode = 1;
@@ -554,7 +555,11 @@ function startAgent({ prompt, cwd, tools, onDelta = () => {}, onStatus = () => {
   const model = typeof set.model === 'string' && set.model.trim() ? set.model.trim() : null;
   const effort = EFFORTS.includes(set.effort) ? set.effort : DEFAULT_EFFORT;
 
-  const child = spawn(CODEX, ['app-server'], { cwd: workdir, env, stdio: ['pipe', 'pipe', 'pipe'] });
+  // Windows 的 npm 命令通常是 .cmd，需要交给 cmd.exe 运行。
+  const isCmd = process.platform === 'win32' && (!path.extname(CODEX) || /\.(cmd|bat)$/i.test(CODEX));
+  const command = isCmd ? (process.env.ComSpec || 'cmd.exe') : CODEX;
+  const args = isCmd ? ['/d', '/s', '/c', `""${CODEX.replace(/"/g, '')}" app-server"`] : ['app-server'];
+  const child = spawn(command, args, { cwd: workdir, env, stdio: ['pipe', 'pipe', 'pipe'], windowsVerbatimArguments: isCmd });
   let text = ''; // 正在写的这段话
   let final = ''; // 写完了的最后一段话
   let msgId = null;
